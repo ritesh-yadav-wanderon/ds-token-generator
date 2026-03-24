@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DS Bridge — Tokens</title>
+<style>
+  :root {
+    --bg: #1e1e1e; --surface: #2a2a2a; --border: #3a3a3a;
+    --text: #e0e0e0; --muted: #888; --accent: #7B61FF;
+    --success: #52C41A; --error: #FF4D4F; --radius: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    font-size: 12px; background: var(--bg); color: var(--text);
+    width: 340px; padding: 20px;
+  }
+  h1 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  p { font-size: 11px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+  .btn {
+    width: 100%; padding: 10px; border: none; border-radius: var(--radius);
+    background: var(--accent); color: #fff; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: opacity 0.15s;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn:hover:not(:disabled) { opacity: 0.85; }
+  .status {
+    margin-top: 12px; font-size: 11px; color: var(--muted);
+    min-height: 16px; text-align: center;
+  }
+  .status.ok  { color: var(--success); }
+  .status.err { color: var(--error); }
+  .spinner {
+    display: inline-block; width: 10px; height: 10px;
+    border: 2px solid rgba(123,97,255,0.3); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+    vertical-align: middle; margin-right: 5px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<h1>DS Bridge — Tokens</h1>
+<p>
+  Exports all local Figma variables and styles as a single
+  <code style="color:var(--accent)">tokens.json</code> file
+  in W3C DTCG format. Alias tokens keep their reference paths.
+</p>
+<button id="export-btn" class="btn">Export tokens.json</button>
+<div id="status" class="status"></div>
+
+<script>
+  function send(msg) { parent.postMessage({ pluginMessage: msg }, '*') }
+
+  document.getElementById('export-btn').onclick = function () {
+    setStatus('', '')
+    setBtn(true, '<span class="spinner"></span>Exporting…')
+    send({ type: 'export' })
+  }
+
+  window.onmessage = function (event) {
+    var msg = event.data.pluginMessage
+    if (!msg) return
+
+    if (msg.type === 'status') {
+      setStatus('', msg.text)
+    }
+
+    if (msg.type === 'done') {
+      download(msg.json, 'tokens.json')
+      setStatus('ok', 'Downloaded tokens.json')
+      setBtn(false, 'Export tokens.json')
+    }
+
+    if (msg.type === 'error') {
+      setStatus('err', 'Error: ' + msg.text)
+      setBtn(false, 'Export tokens.json')
+    }
+  }
+
+  function download(text, filename) {
+    var blob = new Blob([text], { type: 'application/json' })
+    var url = URL.createObjectURL(blob)
+    var a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function setStatus(type, text) {
+    var el = document.getElementById('status')
+    el.className = 'status' + (type ? ' ' + type : '')
+    el.innerHTML = text
+  }
+
+  function setBtn(disabled, html) {
+    var btn = document.getElementById('export-btn')
+    btn.disabled = disabled
+    btn.innerHTML = html
+  }
+</script>
+</body>
+</html>

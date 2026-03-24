@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["ES2017", "DOM"],
+    "strict": true,
+    "skipLibCheck": true,
+    "moduleResolution": "node",
+    "outFile": "./code.js",
+    "typeRoots": ["./node_modules/@figma/plugin-typings"]
+  },
+  "include": ["code.ts"]
+}
